@@ -29,7 +29,18 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
 endif()
 
 if(NOT WIN32)
-  set_target_properties(godotpcktool PROPERTIES LINK_FLAGS_RELEASE "-s -fuse-ld=gold")
+  if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 12.1)
+    # GCC before 12.1 doesn't accept -fuse-ld=mold, so point it at mold's
+    # directory containing an "ld" symlink to mold instead
+    find_program(MOLD_EXECUTABLE mold REQUIRED)
+    get_filename_component(MOLD_BIN_DIR "${MOLD_EXECUTABLE}" DIRECTORY)
+    get_filename_component(MOLD_LIBEXEC_DIR "${MOLD_BIN_DIR}/../libexec/mold" ABSOLUTE)
+    set(MOLD_LINK_FLAG "-B${MOLD_LIBEXEC_DIR}")
+  else()
+    set(MOLD_LINK_FLAG "-fuse-ld=mold")
+  endif()
+
+  set_target_properties(godotpcktool PROPERTIES LINK_FLAGS_RELEASE "-s ${MOLD_LINK_FLAG}")
 else()
   set_target_properties(godotpcktool PROPERTIES LINK_FLAGS_RELEASE "-s")
 endif()
